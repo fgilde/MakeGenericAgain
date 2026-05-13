@@ -1,15 +1,10 @@
-﻿using System;
+﻿namespace MakeGenericAgain;
 
-namespace MakeGenericAgain
+[AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
+public class FromCommandLineAttribute : Attribute
 {
-    [AttributeUsage(AttributeTargets.Property, AllowMultiple = true)]
-    public class FromCommandLineAttribute: Attribute
-    {
-        public FromCommandLineAttribute(params string[] paramNames)
-        {
-            ParamNames = paramNames;
-        }
+    public FromCommandLineAttribute(params string[] paramNames)
+        => ParamNames = paramNames;
 
-        public string[] ParamNames { get; set; }
-    }
+    public string[] ParamNames { get; set; }
 }
