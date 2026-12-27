@@ -4,23 +4,15 @@ public static class NameReplacer
 {
     public static string ReplaceToGeneric(string str, ICollection<string> typesToIgnore)
     {
-        string toSplit = Regex.Replace(str, @"[^\w\.@-]", " ", RegexOptions.None, TimeSpan.FromSeconds(1.5)).Replace(".", " ");
-
-        foreach (string word in toSplit.Split(" "))
+        return Regex.Replace(str, @"[\w@-]+", match =>
         {
-            // ignore any types provided in options
-            if (typesToIgnore.Contains(word))
-                continue;
+            string word = match.Value;
+            if (!word.Contains("Of") || word.StartsWith("Of") || word.EndsWith("Of") ||
+                word.StartsWith("DateTime") || typesToIgnore.Contains(word))
+                return word;
 
-            if (!word.Contains("Of") || word.StartsWith("Of") || word.EndsWith("Of") || word.StartsWith("DateTime"))
-                continue;
-
-            string genericWordFor = GetGenericWordFor(word);
-            if (word != genericWordFor)
-                str = str.Replace(word, genericWordFor);
-        }
-
-        return str;
+            return GetGenericWordFor(word);
+        }, RegexOptions.None, TimeSpan.FromSeconds(1.5));
     }
 
     internal static string GetGenericWordFor(string word)
