@@ -1,55 +1,54 @@
-﻿using System;
-using System.IO;
+﻿namespace MakeGenericAgain;
 
-namespace MakeGenericAgain
+internal class Program
 {
-    class Program
+    private static Options _options;
+
+    private static int Main(string[] args)
     {
-        private static Options options;
-        static int Main(string[] args)
-        {
-            options = CommandLineArgs.Parse<Options>(args);
-            return (int)Handle();
-        }
-
-        static ExitCode Handle()
-        {
-            try
-            {
-                if (string.IsNullOrEmpty(options.FileName) || !File.Exists(options.FileName))
-                {
-                    return Return(ExitCode.InvalidFilename, $"Error Filename '{options.FileName}' is invalid or not existing");
-                }
-
-                var lines = File.ReadAllLines(options.FileName);
-                for (var index = 0; index < lines.Length; index++)
-                {
-                    lines[index] = NameReplacer.ReplaceToGeneric(lines[index], options.TypesToIgnore);
-                }
-                File.WriteAllLines(options.OutputFileName ?? options.FileName, lines);
-                return Return(ExitCode.Success, $"Filename {options.FileName} has successfully been updated");
-            }
-            catch (Exception e)
-            {
-                return Return(ExitCode.UnknownError, e.Message);
-            }
-        }
-
-        static ExitCode Return (ExitCode code, string message)
-        {
-            var color = Console.ForegroundColor;
-            Console.ForegroundColor = code == ExitCode.Success ? ConsoleColor.Green : ConsoleColor.Red;
-            Console.WriteLine(message);
-            Console.ForegroundColor = color;
-            return code;
-        }
-
+        _options = CommandLineArgs.Parse<Options>(args);
+        return (int)Handle();
     }
 
-    enum ExitCode : int
+    private static ExitCode Handle()
     {
-        Success = 0,
-        InvalidFilename = 1,
-        UnknownError = 2
+        try
+        {
+            if (string.IsNullOrEmpty(_options.FileName) || !File.Exists(_options.FileName))
+                return Return(ExitCode.InvalidFilename, $"Error Filename '{_options.FileName}' is invalid or not existing");
+
+            string[] lines = File.ReadAllLines(_options.FileName);
+            for (int index = 0; index < lines.Length; index++)
+                lines[index] = NameReplacer.ReplaceToGeneric(lines[index], _options.TypesToIgnore);
+
+            File.WriteAllLines(_options.OutputFileName ?? _options.FileName, lines);
+
+            return Return(ExitCode.Success, $"Filename {_options.FileName} has successfully been updated");
+        }
+        catch (Exception e)
+        {
+            return Return(ExitCode.UnknownError, e.Message);
+        }
     }
+
+    private static ExitCode Return(ExitCode code, string message)
+    {
+        ConsoleColor color = Console.ForegroundColor;
+
+        Console.ForegroundColor = code == ExitCode.Success
+            ? ConsoleColor.Green
+            : ConsoleColor.Red;
+
+        Console.WriteLine(message);
+        Console.ForegroundColor = color;
+
+        return code;
+    }
+}
+
+internal enum ExitCode
+{
+    Success = 0,
+    InvalidFilename = 1,
+    UnknownError = 2
 }

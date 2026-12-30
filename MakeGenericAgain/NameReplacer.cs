@@ -1,63 +1,49 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text.RegularExpressions;
+﻿namespace MakeGenericAgain;
 
-namespace MakeGenericAgain
+public static class NameReplacer
 {
-    public static class NameReplacer
+    public static string ReplaceToGeneric(string str, ICollection<string> typesToIgnore)
     {
-        public static string ReplaceToGeneric(string str, ICollection<string> typesToIgnore)
+        return Regex.Replace(str, @"[\w@-]+", match =>
         {
-            var toSplit = Regex.Replace(str, @"[^\w\.@-]", " ", RegexOptions.None, TimeSpan.FromSeconds(1.5)).Replace(".", " ");
-            foreach (var word in toSplit.Split(" "))
-            {
-                // ignore any types provided in options
-                if (typesToIgnore.Contains(word))
-                    continue;
+            string word = match.Value;
+            if (!word.Contains("Of") || word.StartsWith("Of") || word.EndsWith("Of") ||
+                word.StartsWith("DateTime") || typesToIgnore.Contains(word))
+                return word;
 
-                if (word.Contains("Of") && !word.StartsWith("Of") && !word.EndsWith("Of") && !word.StartsWith("DateTime"))
-                {
-                    var genericWordFor = GetGenericWordFor(word);
-                    if (word != genericWordFor)
-                        str = str.Replace(word, genericWordFor);
-                }
-            }
+            return GetGenericWordFor(word);
+        }, RegexOptions.None, TimeSpan.FromSeconds(1.5));
+    }
 
-            return str;
-        }
+    internal static string GetGenericWordFor(string word)
+    {
+        string[] parts = word.Split("Of");
 
-        internal static string GetGenericWordFor(string word)
+        string closing = string.Join("", Enumerable.Repeat(">", parts.Length - 1));
+
+        string opening = string.Join("", parts.Select((p, i) => i < parts.Length - 1
+            ? $"{TypeNameFor(p)}<"
+            : TypeNameFor(p)));
+
+        string result = opening + closing;
+
+        return result;
+    }
+
+    private static string TypeNameFor(string type)
+    {
+        if (type.Contains("And"))
+            return string.Join(",", type.Split("And").Select(TypeNameFor));
+
+        return type switch
         {
-            var parts = word.Split("Of");
-
-            var closing = string.Join("",Enumerable.Repeat(">", parts.Length - 1));
-            var opening = string.Join("", parts.Select((p,i) => i < parts.Length - 1 ? $"{TypeNameFor(p)}<" : TypeNameFor(p)));
-            var result = opening + closing;
-
-            return result;
-        }
-
-        private static string TypeNameFor(string type)
-        {
-            if (type.Contains("And"))
-            {
-                return string.Join(",", type.Split("And").Select(TypeNameFor));
-            }
-
-            if (type == "Integer")
-                return "int";
-            if (type == "String")
-                return "string";
-            if (type == "Boolean" || type == "Bool")
-                return "bool";
-            if (type == "Double")
-                return "double";
-            if (type == "Float")
-                return "float";
-            if (type == "Decimal")
-                return "decimal";
-            return type;
-        }
+            "Integer" => "int",
+            "String" => "string",
+            "Boolean" or "Bool" => "bool",
+            "Double" => "double",
+            "Float" => "float",
+            "Decimal" => "decimal",
+            _ => type
+        };
     }
 }
